@@ -1,98 +1,205 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import React, { useState } from "react";
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  FlatList,
+  StyleSheet,
+  Alert,
+} from "react-native";
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+type Paciente = {
+  id: number;
+  nome: string;
+  idade: number;
+  telefone: string;
+  modalidade: string;
+};
 
-export default function HomeScreen() {
+export default function App() {
+  const [nome, setNome] = useState("");
+  const [idade, setIdade] = useState("");
+  const [telefone, setTelefone] = useState("");
+  const [modalidade, setModalidade] = useState("");
+  const [pacientes, setPacientes] = useState<Paciente[]>([]);
+
+  function cadastrarPaciente() {
+    // validações básicas
+    if (!nome || !idade) {
+      Alert.alert("Erro", "Preencha nome e idade");
+      return;
+    }
+
+    if (isNaN(Number(idade))) {
+      Alert.alert("Erro", "Idade inválida");
+      return;
+    }
+
+    const novoPaciente: Paciente = {
+      id: Date.now(), // ID único
+      nome: nome,
+      idade: Number(idade), // conversão correta
+      telefone: telefone,
+      modalidade: modalidade,
+    };
+
+    setPacientes([...pacientes, novoPaciente]);
+
+    // limpar campos
+    setNome("");
+    setIdade("");
+    setTelefone("");
+    setModalidade("");
+  }
+
+  function removerPaciente(id: number) {
+    setPacientes(pacientes.filter((p) => p.id !== id));
+  }
+
+  function finalizarAtendimento() {
+    Alert.alert("Finalizado", "Todos os atendimentos foram concluídos!");
+    setPacientes([]); // opcional: limpa lista
+  }
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+    <View style={styles.container}>
+      <Text style={styles.titulo}>Clínica Fácil</Text>
+      <Text style={styles.subtitulo}>Cadastro de Pacientes</Text>
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+      <TextInput
+        style={styles.input}
+        placeholder="Nome do paciente"
+        value={nome}
+        onChangeText={setNome}
+      />
+
+      <TextInput
+        style={styles.input}
+        placeholder="Idade"
+        value={idade}
+        onChangeText={setIdade}
+        keyboardType="numeric"
+      />
+
+      <TextInput
+        style={styles.input}
+        placeholder="Telefone"
+        value={telefone}
+        onChangeText={setTelefone}
+        keyboardType="phone-pad"
+      />
+
+      <TextInput
+        style={styles.input}
+        placeholder="Modalidade: consulta, retorno ou exame"
+        value={modalidade}
+        onChangeText={setModalidade}
+      />
+
+      <TouchableOpacity style={styles.botao} onPress={cadastrarPaciente}>
+        <Text style={styles.textoBotao}>Cadastrar</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={styles.botaoSecundario}
+        onPress={finalizarAtendimento}
+      >
+        <Text style={styles.textoBotao}>Finalizar Atendimentos</Text>
+      </TouchableOpacity>
+
+      <Text style={styles.listaTitulo}>Pacientes cadastrados:</Text>
+
+      <FlatList
+        data={pacientes}
+        keyExtractor={(item) => item.id.toString()}
+        renderItem={({ item }) => (
+          <View style={styles.card}>
+            <Text style={styles.nome}>{item.nome}</Text>
+            <Text>Idade: {item.idade}</Text>
+            <Text>Telefone: {item.telefone}</Text>
+            <Text>Modalidade: {item.modalidade}</Text>
+
+            <TouchableOpacity
+              style={styles.botaoExcluir}
+              onPress={() => removerPaciente(item.id)}
+            >
+              <Text style={styles.textoBotao}>Remover</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  container: {
+    flex: 1,
+    padding: 24,
+    paddingTop: 55,
+    backgroundColor: "#f1f5f9",
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  titulo: {
+    fontSize: 28,
+    fontWeight: "bold",
+    color: "#0f172a",
+    textAlign: "center",
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  subtitulo: {
+    fontSize: 16,
+    color: "#475569",
+    textAlign: "center",
+    marginBottom: 20,
+  },
+  input: {
+    backgroundColor: "#fff",
+    padding: 14,
+    borderRadius: 10,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: "#cbd5e1",
+  },
+  botao: {
+    backgroundColor: "#2563eb",
+    padding: 15,
+    borderRadius: 10,
+    alignItems: "center",
+    marginBottom: 10,
+  },
+  botaoSecundario: {
+    backgroundColor: "#16a34a",
+    padding: 15,
+    borderRadius: 10,
+    alignItems: "center",
+    marginBottom: 20,
+  },
+  textoBotao: {
+    color: "#fff",
+    fontWeight: "bold",
+  },
+  listaTitulo: {
+    fontSize: 18,
+    fontWeight: "bold",
+    marginBottom: 10,
+  },
+  card: {
+    backgroundColor: "#fff",
+    padding: 15,
+    borderRadius: 10,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: "#e2e8f0",
+  },
+  nome: {
+    fontSize: 18,
+    fontWeight: "bold",
+  },
+  botaoExcluir: {
+    backgroundColor: "#dc2626",
+    padding: 10,
+    borderRadius: 8,
+    alignItems: "center",
+    marginTop: 10,
   },
 });
